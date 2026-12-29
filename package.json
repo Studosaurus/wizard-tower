@@ -1,0 +1,34 @@
+{
+  "name": "wizard-tower",
+  "version": "1.0.0",
+  "description": "Radbot Labs Wizard Tower duel prototype",
+  "scripts": {
+    "test": "node tests/smoke.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./",
+    "preview": "vite preview --open",
+    "start": "node server.mjs",
+    "test:peer": "node tests/peer.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@types/three": "^0.188.0",
+    "lil-gui": "^0.21.0",
+    "peerjs": "^1.5.5",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vosk-browser": "^0.0.8",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  },
+  "overrides": {
+    "uuid": "11.1.1"
+  }
+}

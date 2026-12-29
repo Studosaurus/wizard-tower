@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: wizard-tower
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: BIND
+        value: "0.0.0.0"
+      - key: NODE_VERSION
+        value: "24.18.1"
