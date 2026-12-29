@@ -1,0 +1,6 @@
+Offline speech recognition
+Vosk small US English model 0.15, Copyright 2020 Alpha Cephei Inc.
+https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+Repacked as english.tar.gz without changes to the model.
+Vosk Browser by ccoreilly and contributors, https://github.com/ccoreilly/vosk-browser
+Apache License 2.0. See Apache-2.0.txt.
