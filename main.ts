@@ -1,5 +1,5 @@
 import { link, openRoom, hooks, leave, ready } from "./peer";
-import { voiceFrame, muteOutput } from "./audio";
+import { openMic, voiceFrame, muteOutput } from "./audio";
 import {
   choose,
   unlocked,
@@ -162,7 +162,7 @@ function spellbook() {
 function controls() {
   show("Controls");
   page.innerHTML +=
-    "<p>Break the stone shell, then strike exposed pillars until the tower falls.</p><p>WASD · Move &nbsp; Wheel · Zoom<br>Q / E · Orbit in inspection<br>1 – 5 · Pick a school or say its name<br>Hold right mouse &nbsp; Start chanting<br>Speak each beat or tap / hold F<br>Repeat number / arrows · Cycle forms<br>Shift · Target home &nbsp; B · Wind direction<br>M / N · Your voice / Rival audio<br>Q + VEK or F · Mirror for one second<br>E · Turn &nbsp; X · End channel<br>Mouse &nbsp; Aim &nbsp; · &nbsp; Left click &nbsp; Cast<br>Space &nbsp; Ward for 3 seconds<br>R &nbsp; Restart &nbsp; · &nbsp; Esc &nbsp; Pause<br>Backtick &nbsp; Tuning panel</p>";
+    "<p>Break the stone shell, then strike exposed pillars until the tower falls.</p><p>WASD · Move &nbsp; Wheel · Zoom<br>Q / E · Orbit in inspection<br>1 – 5 · Pick a school or say its name<br>Hold right mouse &nbsp; Start chanting<br>Speak each beat or tap / hold F<br>Repeat number / arrows · Cycle forms<br>Shift · Target home &nbsp; B · Wind direction<br>Hold V · Talk<br>M / N · Your voice / Rival audio<br>Q + VEK or F · Mirror for one second<br>E · Turn &nbsp; X · End channel<br>Mouse &nbsp; Aim &nbsp; · &nbsp; Left click &nbsp; Cast<br>Space &nbsp; Ward for 3 seconds<br>R &nbsp; Restart &nbsp; · &nbsp; Esc &nbsp; Pause<br>Backtick &nbsp; Tuning panel</p>";
   button("Back", back);
 }
 function settings() {
@@ -290,6 +290,7 @@ function begin(training: boolean, keep = false) {
   play();
 }
 function stop() {
+  releaseTalk();
   g.playing = false;
   keys.clear();
   speech.enabled = false;
@@ -302,6 +303,7 @@ function pause() {
     muteOutput();
     g.key = false;
     link.mode = 0;
+    releaseTalk();
     keys.clear();
     onlineMenu = true;
     shade.hidden = false;
@@ -505,9 +507,41 @@ gui.onChange(save);
 document.onpointerlockchange = () => {
   if (!document.pointerLockElement && g.playing && gui._hidden) pause();
 };
+let temporaryMic = false,
+  requestingMic = false;
+function releaseTalk() {
+  if (!keys.delete("KeyV")) return;
+  muteOutput();
+  if (temporaryMic) {
+    silence();
+    temporaryMic = false;
+  }
+}
+async function talk() {
+  keys.add("KeyV");
+  if (live() || requestingMic) return;
+  requestingMic = true;
+  try {
+    await openMic(true);
+    if (keys.has("KeyV") && link.active && g.playing && !onlineMenu)
+      temporaryMic = true;
+    else silence();
+  } catch {
+    keys.delete("KeyV");
+    g.notice = "Microphone unavailable · Check browser permission";
+    g.noticeTime = 4;
+  } finally {
+    requestingMic = false;
+  }
+}
 document.onkeydown = (e) => {
   if (e.repeat || onlineMenu || e.target instanceof HTMLInputElement) return;
+  if (link.active && g.playing && e.code === "KeyV") {
+    void talk();
+    return;
+  }
   if (link.active && e.code === "KeyM") {
+    releaseTalk();
     link.mode = link.mode ? 0 : live() ? 1 : 0;
     muteOutput();
     return;
@@ -588,12 +622,14 @@ canvas.onwheel = (e) => {
   }
 };
 document.onkeyup = (e) => {
+  if (e.code === "KeyV") releaseTalk();
   keys.delete(e.code);
   if (e.code === "KeyF") g.key = false;
 };
 window.onblur = () => {
   if (link.active) {
     g.key = false;
+    releaseTalk();
     keys.clear();
     muteOutput();
     link.mode = 0;
@@ -965,8 +1001,14 @@ function draw(broadcast = false) {
   $("aim").style.top = (1 - g.y) * 50 + "%";
   $("mode").textContent = link.active
     ? link.latency +
-      " ms · M " +
-      (broadcast ? "Sending voice" : link.mode ? "Cast voice" : "Muted") +
+      " ms · " +
+      (keys.has("KeyV")
+        ? broadcast
+          ? "V TALKING"
+          : "Allow mic"
+        : "Hold V to talk") +
+      " · M " +
+      (link.mode === 2 ? "Open mic" : link.mode ? "Cast voice" : "Off") +
       " · N " +
       (link.muted ? "Silent" : "Hear rival")
     : g.training
@@ -1079,9 +1121,11 @@ function animate(t: number) {
     link.active &&
     g.playing &&
     !onlineMenu &&
-    !!link.mode &&
-    document.visibilityState === "visible" &&
-    (link.mode === 2 || !!me.chant || g.parry > 0);
+    !!live() &&
+    (keys.has("KeyV") ||
+      (!!link.mode &&
+        document.visibilityState === "visible" &&
+        (link.mode === 2 || !!me.chant || g.parry > 0)));
   voiceFrame(broadcast, link.muted, me.q, me.id, -g.x);
   if (g.playing) {
     draw(broadcast);
@@ -1174,7 +1218,10 @@ function lobby() {
     box.onclick = () => box.select();
     page.append(box);
     if (["127.0.0.1", "localhost"].includes(location.hostname))
-      page.insertAdjacentHTML("beforeend", "<small>Local invitation · Open on this computer only</small>");
+      page.insertAdjacentHTML(
+        "beforeend",
+        "<small>Local invitation · Open on this computer only</small>",
+      );
     button("Copy invitation", async () => {
       try {
         await navigator.clipboard.writeText(link.url);
@@ -1214,7 +1261,7 @@ function lobby() {
   }
   page.insertAdjacentHTML(
     "beforeend",
-    "<p>Headphones recommended. Voice goes directly to your rival with magical effects. M toggles casting audio. N mutes your rival.</p>",
+    "<p>Headphones recommended. Voice goes directly to your rival with magical effects. Hold V to talk during play. M toggles casting audio. N mutes your rival.</p>",
   );
   button(
     live() ? "Microphone • Ready" : "Microphone Calibration",
@@ -1296,7 +1343,10 @@ function grimoire() {
     box.maxLength = 20;
     page.append(box);
     if (["127.0.0.1", "localhost"].includes(location.hostname))
-      page.insertAdjacentHTML("beforeend", "<small>Local invitation · Open on this computer only</small>");
+      page.insertAdjacentHTML(
+        "beforeend",
+        "<small>Local invitation · Open on this computer only</small>",
+      );
     button("Save & equip", () => {
       if (draft.length !== 5) {
         line.textContent = "Choose five schools";
@@ -1355,4 +1405,3 @@ function grimoire() {
 if (link.invited) multiplayer();
 else menu();
 requestAnimationFrame(animate);
-

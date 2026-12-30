@@ -228,7 +228,7 @@ export async function calibrate(message: (s: string) => void) {
     measuring = false;
   }
 }
-async function measure(message: (s: string) => void) {
+export async function openMic(chatOnly = false) {
   start();
   await ac.resume();
   if (!live()) {
@@ -241,7 +241,7 @@ async function measure(message: (s: string) => void) {
       },
     });
     const input = ac.createMediaStreamSource(stream);
-    void connect(ac, input);
+    if (!chatOnly) void connect(ac, input);
     an = ac.createAnalyser();
     an.fftSize = 2048;
     input.connect(an);
@@ -338,6 +338,10 @@ async function measure(message: (s: string) => void) {
     }
   }
   if (c.sensitivity <= 0) c.sensitivity = 1;
+}
+
+async function measure(message: (s: string) => void) {
+  await openMic();
   async function sample(s: string, n: number) {
     message(s);
     let data = [];

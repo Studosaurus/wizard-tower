@@ -740,6 +740,7 @@ function projectiles(dt: number) {
     if (index && eta < 1.45)
       game.impact = s.name + " · " + Math.max(0, eta).toFixed(1) + "s";
     if (
+      !link.active &&
       !game.training &&
       c.ai &&
       !index &&
@@ -779,7 +780,7 @@ function projectiles(dt: number) {
           index: 1 - index,
           tier,
           delay: 0,
-          canParry: true,
+          canParry: !link.active,
           direct,
           hit: true,
           id,
@@ -856,7 +857,9 @@ function projectiles(dt: number) {
   }
 }
 function charge(dt: number) {
-  speech.enabled = game.playing && !me.stun && !me.chant && !me.ready;
+  const talking = link.active && keys.has("KeyV");
+  speech.enabled =
+    !talking && game.playing && !me.stun && !me.chant && !me.ready;
   if (speech.command >= 0) {
     const id = speech.command;
     speech.command = -1;
@@ -885,7 +888,7 @@ function charge(dt: number) {
     }
   }
   if (me.stun) return;
-  const mic = listen(),
+  const mic = talking ? { intensity: 0, pitch: 0, rms: 0 } : listen(),
     ch = me.chant;
   game.intensity = game.key ? 1 : mic.intensity;
   if (game.parry > 0) {

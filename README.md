@@ -8,7 +8,7 @@ Use Node.js 24 and desktop Chrome with WebGL 2. On Windows run Play.cmd, then op
 
 Choose Private duel → Host duel. Choose single round or best of three and decide whether to earn forms during play. Copy the invitation into a second browser profile for local testing. On an HTTPS deployment send the invitation privately to one friend. They should choose Private duel → Join invitation. Both players select Ready. Keep the host tab active.
 
-Voice starts off. Each player can calibrate in the lobby and select Enable casts to send only their magically altered casting voice. Selecting Enable open mic also transmits speech between casts. During play M turns transmission off or restores casts only. N silences the other wizard. Use headphones so the other player’s chants do not trigger your microphone.
+Voice starts off. Each player can calibrate in the lobby and select Enable casts to send only their magically altered casting voice. Selecting Enable open mic also transmits speech between casts. Hold V to talk during a duel. Release to restore your previous voice setting. You can use this without calibration if you allow microphone access. During play M turns transmission off or restores casts only. N silences the other wizard. Use headphones so the other player’s chants do not trigger your microphone.
 
 The host runs physics, weather and combat. WebRTC carries control inputs, state and voice. The invitation service exchanges connection details in memory. Use trusted friends since peers may learn each other’s network addresses and the host controls results. Closing the host ends the match. There is no host migration or reconnect.
 
@@ -37,4 +37,5 @@ Some networks block direct connections. For a private trial configure TURN_URL, 
 ## Checks
 
 Run npm test for offline mechanics and npm run test:peer with the built server running on port 4180 for two Chrome contexts, simulated microphone, decoded remote audio and damage in both directions. These checks do not cover real microphones or separate home networks.
+
 
