@@ -233,6 +233,9 @@ try {
     cast();
     step(4);
     checks.crosswind = sky.wind.x > 1;
+    // This check requires two hits. A random AI Mirror cancels one.
+    const previousAI = c.ai;
+    c.ai = false;
     reset();
     g.training = false;
     step(2);
@@ -242,6 +245,7 @@ try {
     force(me, 0);
     step(23);
     checks.progress = unlocked(me, 0) === 2;
+    c.ai = previousAI;
     g.training = true;
     reset();
     const damaged = [];
@@ -306,3 +310,4 @@ try {
   await browser.close();
   await server.close();
 }
+
